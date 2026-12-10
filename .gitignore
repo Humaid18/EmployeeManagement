@@ -1,0 +1,6 @@
+bin/
+obj/
+.vs/
+*.user
+EmployeeManagement/wwwroot/uploads/employees/*
+!EmployeeManagement/wwwroot/uploads/employees/.gitkeep

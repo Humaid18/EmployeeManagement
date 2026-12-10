@@ -1,0 +1,18 @@
+@{
+    ViewData["Title"] = "Error";
+    var code = ViewData["Code"] as int?;
+}
+
+<div class="text-center py-5">
+    @if (code == 404)
+    {
+        <h2>Page or record not found</h2>
+        <p class="text-muted">The page or employee you are looking for does not exist.</p>
+    }
+    else
+    {
+        <h2>Something went wrong</h2>
+        <p class="text-muted">An unexpected error occurred. Please try again.</p>
+    }
+    <a class="btn btn-primary" asp-controller="Employees" asp-action="Index">Back to employees</a>
+</div>

@@ -1,0 +1,448 @@
+
+@model EmployeeFormViewModel
+
+@functions {
+    // Gives each experience row a unique field-name prefix.
+    // Example: Experiences[0].CompanyName
+    //          Experiences[1].CompanyName
+    ViewDataDictionary RowViewData(int index)
+    {
+        return new ViewDataDictionary(ViewData)
+        {
+            TemplateInfo =
+            {
+                HtmlFieldPrefix = $"Experiences[{index}]"
+            }
+        };
+    }
+}
+
+@{
+    var isEdit = Model.Id != 0;
+
+    var hasPhoto = !string.IsNullOrEmpty(Model.ExistingPhotoPath);
+
+    var photoUrl = hasPhoto
+        ? Url.Content("~/uploads/employees/" + Model.ExistingPhotoPath)
+        : string.Empty;
+}
+
+<form id="employeeForm"
+      method="post"
+      enctype="multipart/form-data"
+      novalidate
+      asp-action="@(isEdit ? "Edit" : "Create")"
+      asp-route-id="@(isEdit ? Model.Id : (int?)null)">
+
+    <div asp-validation-summary="ModelOnly"
+         class="alert alert-danger">
+    </div>
+
+    <input asp-for="Id" type="hidden" />
+
+    <!-- Employee Information -->
+    <div class="card mb-4">
+
+        <div class="card-header">
+            Employee Information
+        </div>
+
+        <div class="card-body">
+
+            <div class="row g-3">
+
+                <!-- Name -->
+                <div class="col-md-6">
+
+                    <label asp-for="Name" class="form-label"></label>
+
+                    <input asp-for="Name"
+                           class="form-control"
+                           maxlength="100" />
+
+                    <span asp-validation-for="Name"
+                          class="text-danger">
+                    </span>
+
+                </div>
+
+                <!-- Email -->
+                <div class="col-md-6">
+
+                    <label asp-for="Email" class="form-label"></label>
+
+                    <input asp-for="Email"
+                           type="email"
+                           class="form-control"
+                           maxlength="150" />
+
+                    <span asp-validation-for="Email"
+                          class="text-danger">
+                    </span>
+
+                </div>
+
+                <!-- Department -->
+                <div class="col-md-6">
+
+                    <label asp-for="DepartmentId"
+                           class="form-label">
+                    </label>
+
+                    <select asp-for="DepartmentId"
+                            asp-items="Model.Departments"
+                            class="form-select">
+
+                        <option value="">-- Select Department --</option>
+
+                    </select>
+
+                    <span asp-validation-for="DepartmentId"
+                          class="text-danger">
+                    </span>
+
+                </div>
+
+                <!-- Pincode -->
+                <div class="col-md-6">
+
+                    <label asp-for="Pincode"
+                           class="form-label">
+                    </label>
+
+                    <input asp-for="Pincode"
+                           class="form-control"
+                           maxlength="6"
+                           inputmode="numeric"
+                           autocomplete="off"
+                           data-lookup-url="@Url.Action("ByPincode", "Location")" />
+
+                    <span asp-validation-for="Pincode"
+                          class="text-danger">
+                    </span>
+
+                    <div id="pincodeMessage"
+                         class="form-text text-danger">
+                    </div>
+                    <div id="pincodeInfo" class="form-text text-success"></div>
+
+                </div>
+
+                <!-- City -->
+                <div class="col-md-4">
+
+                    <label asp-for="CityId"
+                           class="form-label">
+                    </label>
+
+                    <select asp-for="CityId"
+                            class="form-select">
+
+                        <option value="">-- Select City --</option>
+
+                        @foreach (var city in Model.Cities)
+                        {
+                            <option value="@city.Id"
+                                    data-state="@city.State"
+                                    data-country="@city.Country">
+                                @city.Name
+                            </option>
+                        }
+
+                    </select>
+
+                    <span asp-validation-for="CityId"
+                          class="text-danger">
+                    </span>
+
+                </div>
+
+                <!-- State -->
+                <div class="col-md-4">
+
+                    <label class="form-label"
+                           for="StateName">
+                        State
+                    </label>
+
+                    <input id="StateName"
+                           class="form-control"
+                           value="@Model.StateName"
+                           placeholder="Auto-filled from Pincode"
+                           readonly
+                           tabindex="-1" />
+
+                </div>
+
+                <!-- Country -->
+                <div class="col-md-4">
+
+                    <label class="form-label"
+                           for="CountryName">
+                        Country
+                    </label>
+
+                    <input id="CountryName"
+                           class="form-control"
+                           value="@Model.CountryName"
+                           placeholder="Auto-filled from Pincode"
+                           readonly
+                           tabindex="-1" />
+
+                </div>
+
+                <!-- Employee Photo -->
+                <div class="col-md-12">
+
+                    <label asp-for="Photo"
+                           class="form-label">
+                    </label>
+
+                    <input asp-for="Photo"
+                           type="file"
+                           class="form-control"
+                           accept=".jpg,.jpeg,.png" />
+
+                    <div class="form-text">
+                        JPG, JPEG or PNG, maximum 2 MB.
+
+                        @if (isEdit)
+                        {
+                            <span>
+                                Choose a new file to replace the current photo.
+                            </span>
+                        }
+                    </div>
+
+                    <span asp-validation-for="Photo"
+                          class="text-danger">
+                    </span>
+
+                    <div id="photoError"
+                         class="text-danger">
+                    </div>
+
+                    <img id="photoPreview"
+                         src="@photoUrl"
+                         data-original="@photoUrl"
+                         alt="Photo preview"
+                         class="img-thumbnail mt-2 @(hasPhoto ? "" : "d-none")"
+                         style="max-width:150px; max-height:150px;" />
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- Previous Experience -->
+    <div class="card mb-4">
+
+        <div class="card-header d-flex justify-content-between align-items-center">
+
+            <span>Previous Experience</span>
+
+            <button type="button"
+                    id="addExperience"
+                    class="btn btn-sm btn-success">
+                + Add Experience
+            </button>
+
+        </div>
+
+        <div class="card-body">
+
+            <p id="noExperienceMessage"
+               class="text-muted mb-0">
+                No experience added. Click "Add Experience" to add one.
+            </p>
+
+            <div id="experienceList">
+
+                @for (var i = 0; i < Model.Experiences.Count; i++)
+                {
+                    @await Html.PartialAsync(
+                        "_ExperienceRow",
+                        Model.Experiences[i],
+                        RowViewData(i)
+                    )
+                }
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- Form Buttons -->
+    <button type="submit"
+            class="btn btn-primary">
+
+        @(isEdit ? "Update Employee" : "Save Employee")
+
+    </button>
+
+    <a asp-action="Index"
+       class="btn btn-outline-secondary">
+        Cancel
+    </a>
+
+</form>
+
+
+@* Template for dynamically adding experience rows.
+   JavaScript replaces 9999 with the actual row index. *@
+
+<template id="experienceTemplate">
+
+    @await Html.PartialAsync(
+        "_ExperienceRow",
+        new ExperienceViewModel(),
+        RowViewData(9999)
+    )
+
+</template>
+
+
+@section Scripts {
+
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const citySelect = document.getElementById("CityId");
+            const stateInput = document.getElementById("StateName");
+            const countryInput = document.getElementById("CountryName");
+
+            const photoInput = document.getElementById("Photo");
+            const photoPreview = document.getElementById("photoPreview");
+            const photoError = document.getElementById("photoError");
+
+            const addExperienceButton = document.getElementById("addExperience");
+            const experienceList = document.getElementById("experienceList");
+            const experienceTemplate = document.getElementById("experienceTemplate");
+            const noExperienceMessage = document.getElementById("noExperienceMessage");
+
+            // City selection: Automatically populate State and Country.
+            citySelect.addEventListener("change", function () {
+
+                const selectedOption = citySelect.options[citySelect.selectedIndex];
+
+                stateInput.value = selectedOption.dataset.state || "";
+                countryInput.value = selectedOption.dataset.country || "";
+
+            });
+
+
+            // Photo preview and basic client-side validation.
+            photoInput.addEventListener("change", function () {
+
+                photoError.textContent = "";
+
+                const file = photoInput.files[0];
+
+                if (!file) {
+                    photoPreview.src = photoPreview.dataset.original || "";
+                    photoPreview.classList.toggle(
+                        "d-none",
+                        !photoPreview.dataset.original
+                    );
+                    return;
+                }
+
+                const allowedTypes = [
+                    "image/jpeg",
+                    "image/png"
+                ];
+
+                const maxSize = 2 * 1024 * 1024;
+
+                if (!allowedTypes.includes(file.type)) {
+
+                    photoError.textContent =
+                        "Only JPG, JPEG and PNG files are allowed.";
+
+                    photoInput.value = "";
+                    photoPreview.src = photoPreview.dataset.original || "";
+                    photoPreview.classList.toggle(
+                        "d-none",
+                        !photoPreview.dataset.original
+                    );
+
+                    return;
+                }
+
+                if (file.size > maxSize) {
+
+                    photoError.textContent =
+                        "Photo size must not exceed 2 MB.";
+
+                    photoInput.value = "";
+                    photoPreview.src = photoPreview.dataset.original || "";
+                    photoPreview.classList.toggle(
+                        "d-none",
+                        !photoPreview.dataset.original
+                    );
+
+                    return;
+                }
+
+                photoPreview.src = URL.createObjectURL(file);
+                photoPreview.classList.remove("d-none");
+
+            });
+
+
+            // Add a new experience row dynamically.
+            addExperienceButton.addEventListener("click", function () {
+
+                const currentIndex =
+                    experienceList.querySelectorAll(".experience-row").length;
+
+                const templateContent = experienceTemplate.innerHTML;
+
+                const newRow = templateContent.replace(
+                    /Experiences\[9999\]/g,
+                    `Experiences[${currentIndex}]`
+                ).replace(
+                    /id="Experiences_9999_/g,
+                    `id="Experiences_${currentIndex}_`
+                ).replace(
+                    /for="Experiences_9999_/g,
+                    `for="Experiences_${currentIndex}_`
+                );
+
+                experienceList.insertAdjacentHTML("beforeend", newRow);
+
+                noExperienceMessage.classList.add("d-none");
+
+            });
+
+
+            // Initial State and Country values.
+            if (citySelect.value) {
+
+                const selectedOption =
+                    citySelect.options[citySelect.selectedIndex];
+
+                stateInput.value = selectedOption.dataset.state || "";
+                countryInput.value = selectedOption.dataset.country || "";
+
+            }
+
+            // Hide the empty message when experience rows already exist.
+            if (experienceList.querySelectorAll(".experience-row").length > 0) {
+                noExperienceMessage.classList.add("d-none");
+            }
+
+        });
+
+    </script>
+
+}
